@@ -6,8 +6,15 @@ const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
-    const stored = localStorage.getItem("user");
-    return stored ? JSON.parse(stored) : null;
+    try {
+      const stored = localStorage.getItem("user");
+      return stored && stored !== "undefined" ? JSON.parse(stored) : null;
+    } catch {
+      // corrupted data in localStorage — clear it instead of crashing the app
+      localStorage.removeItem("user");
+      localStorage.removeItem("token");
+      return null;
+    }
   });
   const [loading, setLoading] = useState(true);
 
@@ -20,6 +27,7 @@ export const AuthProvider = ({ children }) => {
     api
       .get("/auth/me")
       .then((res) => {
+        if (!res.data?.user) throw new Error("Invalid response");
         setUser(res.data.user);
         localStorage.setItem("user", JSON.stringify(res.data.user));
       })
@@ -33,6 +41,7 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });
+    if (!data?.token || !data?.user) throw new Error("Unexpected server response");
     localStorage.setItem("token", data.token);
     localStorage.setItem("user", JSON.stringify(data.user));
     setUser(data.user);
@@ -42,6 +51,7 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (name, email, password) => {
     const { data } = await api.post("/auth/register", { name, email, password });
+    if (!data?.token || !data?.user) throw new Error("Unexpected server response");
     localStorage.setItem("token", data.token);
     localStorage.setItem("user", JSON.stringify(data.user));
     setUser(data.user);
