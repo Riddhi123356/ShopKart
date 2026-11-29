@@ -97,6 +97,7 @@ npm run seed
 This prints demo login credentials:
 - **Admin:** `admin@example.com` / `admin123`
 - **Customer:** `customer@example.com` / `customer123`
+
 Demo accounts for testing. Razorpay runs in test mode, so no real money is involved. Data may be reset.
 
 Start the API server:
